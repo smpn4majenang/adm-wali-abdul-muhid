@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrasi Guru Wali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F3EA;
+    --paper:#FFFFFF;
+    --ink:#211F1A;
+    --ink-soft:#655F53;
+    --navy:#182338;
+    --navy-active:#2B3B5C;
+    --navy-line:#33456B;
+    --gold:#B0812C;
+    --gold-deep:#8C6621;
+    --gold-soft:#F0E1BE;
+    --sage:#6E7C5B;
+    --rule:#E1D9C4;
+    --danger:#A24A3F;
+    --radius:10px;
+    --shadow:0 1px 2px rgba(33,31,26,0.06), 0 8px 24px rgba(33,31,26,0.05);
+    --sidebar-w:250px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    display:flex;
+    min-height:100vh;
+  }
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:600;margin:0;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:var(--sidebar-w);
+    flex-shrink:0;
+    background:var(--navy);
+    color:#EDE7D8;
+    position:sticky;
+    top:0;
+    height:100vh;
+    overflow:hidden;
+    transition:width .22s ease;
+  }
+  .sidebar.collapsed{
+    width:0;
+  }
+  .sidebar-inner{
+    width:var(--sidebar-w);
+    flex-shrink:0;
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    padding:28px 0 20px;
+  }
+  /* Tombol buka/tutup menu — elemen terpisah di luar .sidebar
+     supaya TIDAK ikut terpotong saat sidebar overflow:hidden & width:0 */
+  .sidebar-toggle{
+    position:fixed;
+    top:26px;
+    left:calc(var(--sidebar-w) - 14px);
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    background:var(--gold);
+    color:#20160A;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:var(--shadow);
+    z-index:70;
+    border:2px solid var(--bg);
+    transition:left .22s ease;
+  }
+  .sidebar-toggle:hover{background:var(--gold-deep);color:#FBF6EA;}
+  .sidebar-toggle svg{width:14px;height:14px;transition:transform .22s ease;}
+  .sidebar-toggle.collapsed{left:6px;}
+  .sidebar-toggle.collapsed svg{transform:rotate(180deg);}
+  .brand{
+    padding:0 24px 22px;
+    border-bottom:1px solid var(--navy-line);
+    margin-bottom:14px;
+  }
+  .brand .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold-soft);
+    opacity:.85;
+  }
+  .brand h1{
+    font-size:21px;
+    line-height:1.25;
+    margin-top:6px;
+    color:#FBF8F0;
+  }
+  nav{flex:1;overflow-y:auto;}
+  .nav-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:12px 22px;
+    font-size:14.5px;
+    color:#CBC4B2;
+    cursor:pointer;
+    border-left:3px solid transparent;
+    transition:background .15s ease, color .15s ease;
+  }
+  .nav-item:hover{background:rgba(255,255,255,0.04);color:#F3EEE1;}
+  .nav-item.active{
+    background:var(--navy-active);
+    color:#FBF8F0;
+    border-left:3px solid var(--gold);
+  }
+  .nav-item .num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--gold-soft);
+    opacity:.7;
+    width:18px;
+  }
+  .nav-foot{
+    padding:14px 22px 0;
+    border-top:1px solid var(--navy-line);
+    margin-top:10px;
+  }
+  .sidebar-credit{
+    padding:16px 22px 0;
+    margin-top:auto;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.03em;
+    color:#8B8570;
+    text-align:center;
+  }
+
+  /* ---------- Main ---------- */
+  main{flex:1;padding:36px 44px;max-width:980px;}
+  .page-head{margin-bottom:26px;}
+  .page-head .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--gold-deep);
+  }
+  .page-head h2{font-size:28px;margin-top:6px;}
+  .page-head p{color:var(--ink-soft);margin-top:8px;max-width:640px;line-height:1.5;}
+
+  .card{
+    background:var(--paper);
+    border-radius:var(--radius);
+    border:1px solid var(--rule);
+    box-shadow:var(--shadow);
+    padding:26px 28px;
+    margin-bottom:22px;
+  }
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px;}
+  .field-grid.single{grid-template-columns:1fr;}
+  .field label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+  }
+  input[type=text],input[type=date],input[type=tel],select,textarea{
+    width:100%;
+    padding:9px 12px;
+    border:1px solid var(--rule);
+    border-radius:7px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    color:var(--ink);
+    background:#FEFDFA;
+  }
+  textarea{min-height:76px;resize:vertical;}
+  input:focus,select:focus,textarea:focus{
+    outline:2px solid var(--gold);
+    outline-offset:1px;
+    border-color:var(--gold);
+  }
+
+  button{font-family:'Inter',sans-serif;cursor:pointer;border:none;}
+  .btn{
+    background:var(--navy);
+    color:#F5F1E6;
+    padding:10px 18px;
+    border-radius:7px;
+    font-size:13.5px;
+    font-weight:600;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .btn:hover{background:var(--navy-active);}
+  .btn-gold{background:var(--gold);color:#20160A;}
+  .btn-gold:hover{background:var(--gold-deep);color:#FBF6EA;}
+  .btn-ghost{
+    background:transparent;
+    color:var(--ink-soft);
+    border:1px solid var(--rule);
+    padding:9px 16px;
+    border-radius:7px;
+    font-size:13.5px;
+  }
+  .btn-ghost:hover{border-color:var(--gold);color:var(--gold-deep);}
+  .btn-danger{background:transparent;color:var(--danger);border:1px solid #E4CCC6;padding:8px 13px;border-radius:7px;font-size:13px;}
+  .btn-danger:hover{background:#FBF0EE;}
+  .btn-row{display:flex;gap:10px;margin-top:18px;align-items:center;}
+
+  .icon-btn{
+    width:32px;
+    height:32px;
+    border-radius:7px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border:1px solid var(--rule);
+    background:#fff;
+    color:var(--ink-soft);
+    flex-shrink:0;
+  }
+  .icon-btn svg{width:16px;height:16px;}
+  .icon-btn:hover{border-color:var(--gold);color:var(--gold-deep);}
+  .icon-btn.save{background:var(--gold-soft);border-color:var(--gold);color:var(--gold-deep);}
+  .icon-btn.save:hover{background:var(--gold);color:#20160A;}
+  .icon-btn.delete{border-color:#E4CCC6;color:var(--danger);}
+  .icon-btn.delete:hover{background:#FBF0EE;border-color:var(--danger);}
+  .icon-actions{display:flex;gap:8px;align-items:flex-start;}
+
+  table{width:100%;border-collapse:collapse;border:1px solid var(--rule);border-radius:8px;overflow:hidden;table-layout:fixed;}
+  th{
+    text-align:left;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--ink-soft);
+    border-bottom:1px solid var(--rule);
+    border-right:1px solid var(--rule);
+    padding:10px 12px;
+    font-weight:600;
+    background:#FBF7EE;
+  }
+  th:last-child{border-right:none;}
+  th:last-child, td:last-child{width:88px;}
+  td{
+    padding:0;
+    border-bottom:1px solid var(--rule);
+    border-right:1px solid var(--rule);
+    vertical-align:top;
+    height:1px; /* memungkinkan anak elemen height:100% mengisi penuh tinggi baris */
+  }
+  td:last-child{border-right:none;}
+  tr:last-child td{border-bottom:none;}
+  td input, td textarea{
+    width:100%;
+    height:100%;
+    border:none;
+    border-radius:0;
+    background:transparent;
+    padding:12px;
+    font-size:13.5px;
+    box-sizing:border-box;
+    resize:none;
+    display:block;
+    min-height:44px;
+  }
+  td input:focus, td textarea:focus{
+    outline:none;
+    box-shadow:inset 0 0 0 2px var(--gold);
+    background:var(--gold-soft);
+  }
+  td textarea[data-multiline="true"]{
+    text-align:justify;
+    line-height:1.5;
+  }
+  td .icon-actions{
+    height:100%;
+    padding:10px 12px;
+    align-items:flex-start;
+    justify-content:center;
+    box-sizing:border-box;
+  }
+
+  .entry-card{
+    border:1px solid var(--rule);
+    border-radius:9px;
+    padding:16px 18px;
+    margin-bottom:12px;
+    background:#FEFDFA;
+    cursor:pointer;
+  }
+  .entry-card:hover{border-color:var(--gold);}
+  .entry-card .entry-title{font-weight:600;font-size:14.5px;}
+  .entry-card .entry-meta{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin-top:3px;
+  }
+  .entry-card .entry-preview{font-size:13px;color:var(--ink-soft);margin-top:8px;line-height:1.45;}
+
+  .empty-state{
+    text-align:center;
+    padding:40px 20px;
+    color:var(--ink-soft);
+    font-size:14px;
+  }
+
+  .tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    background:var(--gold-soft);
+    color:var(--gold-deep);
+    padding:3px 9px;
+    border-radius:20px;
+    margin-left:8px;
+  }
+
+  /* Stempel / stamp badge signature element */
+  #stamp{
+    position:fixed;
+    bottom:32px;
+    right:38px;
+    background:var(--paper);
+    border:2.5px solid var(--sage);
+    color:var(--sage);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    padding:11px 20px;
+    border-radius:50px;
+    transform:rotate(-6deg) scale(0.85);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    box-shadow:0 6px 18px rgba(33,31,26,0.12);
+    z-index:50;
+  }
+  #stamp.show{opacity:1;transform:rotate(-6deg) scale(1);}
+  #stamp.error{border-color:var(--danger);color:var(--danger);}
+
+  .settings-box{max-width:560px;}
+  .helper-text{font-size:12.5px;color:var(--ink-soft);margin-top:6px;line-height:1.5;}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;}
+  .status-dot.ok{background:var(--sage);}
+  .status-dot.bad{background:var(--danger);}
+
+  .hint{
+    font-size:11.5px;
+    font-weight:400;
+    text-transform:none;
+    letter-spacing:0;
+    color:var(--ink-soft);
+    opacity:.85;
+  }
+  .choice-row, .choice-col{
+    display:flex;
+    gap:8px 22px;
+    align-items:center;
+    flex-wrap:wrap;
+    padding-top:2px;
+  }
+  .choice-col{flex-direction:column;align-items:flex-start;gap:9px;}
+  .choice{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-size:14px;
+    font-weight:500;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .choice input[type="radio"], .choice input[type="checkbox"]{
+    width:16px;height:16px;accent-color:var(--gold);cursor:pointer;
+  }
+  .choice .inline-other{
+    width:auto;
+    flex:1;
+    min-width:160px;
+    padding:5px 9px;
+    font-size:13.5px;
+    margin-left:2px;
+  }
+
+  .profile-row{
+    display:grid;
+    grid-template-columns:220px 1fr;
+    gap:6px 22px;
+    align-items:start;
+    padding:11px 0;
+    border-bottom:1px solid var(--rule);
+  }
+  .profile-row:last-of-type{border-bottom:none;}
+  .profile-row label{
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    text-transform:none;
+    letter-spacing:0;
+    padding-top:9px;
+    margin:0;
+  }
+  .profile-row input, .profile-row textarea{
+    border:1px solid var(--rule);
+    border-radius:7px;
+    padding:9px 12px;
+  }
+  .profile-row input:disabled{
+    background:#F1ECDD;
+    color:var(--ink-soft);
+    border-color:var(--rule);
+  }
+  .section-title{
+    font-size:15px;
+    color:var(--navy);
+    margin:28px 0 4px;
+    letter-spacing:.02em;
+  }
+  .section-divider{
+    border:none;
+    border-top:1px solid var(--rule);
+    margin:8px 0 4px;
+  }
+
+  ::-webkit-scrollbar{width:9px;}
+  ::-webkit-scrollbar-thumb{background:var(--rule);border-radius:6px;}
+
+  /* Tombol aksi mengambang */
+  .float-actions{
+    position:fixed;
+    right:30px;
+    bottom:104px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    z-index:40;
+  }
+  .float-btn{
+    width:48px;
+    height:48px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+    box-shadow:var(--shadow);
+    border:none;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  .float-btn:hover{transform:translateY(-2px);filter:brightness(1.07);}
+  .float-btn svg{width:20px;height:20px;}
+  .float-btn.simpan{background:#6E4FCB;}
+  .float-btn.unduh{background:#1E9E63;}
+  .float-btn.cetak{background:#1D63C9;}
+
+  /* Tanda tangan guru wali — hanya tampil saat dicetak */
+  .print-signature{display:none;}
+
+  /* Salinan teks khusus cetak — textarea sering tidak tercetak penuh oleh
+     sebagian browser (terpotong sesuai area gulir layar), jadi saat cetak
+     kita ganti tampilkan salinan teks polos ini yang pasti menampilkan
+     seluruh isi. */
+  .print-copy{ display:none; }
+
+  @media print{
+    .sidebar, .sidebar-toggle, .float-actions, #stamp{display:none !important;}
+    body{background:#fff;display:block;}
+    main{padding:0;max-width:100%;width:100%;}
+    .card{box-shadow:none;border:1px solid #ccc;}
+    button{display:none !important;}
+    td:last-child, th:last-child{display:none !important;}
+    input, textarea{border:none !important;box-shadow:none !important;background:transparent !important;}
+    #main textarea{ display:none !important; }
+    .print-copy{
+      display:block;
+      white-space:pre-wrap;
+      word-break:break-word;
+      font-family:'Inter',sans-serif;
+      font-size:13.5px;
+      line-height:1.5;
+      color:#211F1A;
+      padding:9px 12px;
+      min-height:20px;
+    }
+
+    .print-signature{
+      display:block;
+      margin-top:48px;
+      padding-top:8px;
+      break-inside:avoid;
+      page-break-inside:avoid;
+    }
+    .print-signature .sig-inner{
+      margin-left:auto;
+      width:260px;
+      text-align:left;
+      font-size:13px;
+      font-family:'Inter',sans-serif;
+      color:#211F1A;
+    }
+    .print-signature .sig-date{margin-bottom:2px;}
+    .print-signature .sig-label{margin-top:2px;}
+    .print-signature .sig-space{height:64px;}
+    .print-signature .sig-name{font-weight:600;text-decoration:underline;}
+    .print-signature .sig-nip{margin-top:2px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;}
+  }
+</style>
+</head>
+<body>
+
+<button class="sidebar-toggle" id="sidebar-toggle" title="Sembunyikan/Tampilkan menu">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+</button>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-inner">
+    <div class="brand">
+      <div class="eyebrow">Administrasi</div>
+      <h1>Guru Wali</h1>
+    </div>
+    <nav id="nav"></nav>
+    <div class="nav-foot">
+      <div class="nav-item" data-menu="pengaturan" style="padding-left:0;">
+        <span class="num">⚙</span> Pengaturan
+      </div>
+    </div>
+    <div class="sidebar-credit">@Wartam - Spenforma</div>
+  </div>
+</aside>
+
+<main id="main"></main>
+<div class="print-signature" id="print-signature"></div>
+<div id="stamp"></div>
+
+<div class="float-actions">
+  <button class="float-btn simpan" title="Simpan" onclick="handleSimpan()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+  </button>
+  <button class="float-btn unduh" title="Unduh" onclick="handleUnduh()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+  </button>
+  <button class="float-btn cetak" title="Cetak" onclick="handleCetak()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+  </button>
+</div>
+
+<script>
+/* ============================================================
+   ADMINISTRASI GURU WALI — konfigurasi & data
+============================================================ */
+const MENUS = [
+  { key:'identitas', label:'Isi Identitas', sheet:'Identitas' },
+  { key:'program', label:'Program Kerja', sheet:'ProgramKerja' },
+  { key:'jadwal', label:'Jadwal Kegiatan', sheet:'JadwalKegiatan' },
+  { key:'murid', label:'Data Murid', sheet:'DataMurid' },
+  { key:'profil', label:'Profil Murid', sheet:'ProfilMurid' },
+  { key:'jurnal', label:'Jurnal Pertemuan', sheet:'JurnalPertemuan' },
+  { key:'laporan', label:'Laporan Perkembangan', sheet:'LaporanPerkembangan' },
+  { key:'rencana', label:'Rencana Pengembangan Diri', sheet:'RencanaPengembangan' },
+];
+
+const TABLE_SCHEMAS = {
+  program: [
+    { key:'pilar', label:'Pilar', type:'text' },
+    { key:'bentukKegiatan', label:'Bentuk Kegiatan', type:'textarea' },
+    { key:'indikatorKeberhasilan', label:'Indikator Keberhasilan', type:'textarea' },
+  ],
+  jadwal: [
+    { key:'waktu', label:'Waktu', type:'text' },
+    { key:'kegiatan', label:'Kegiatan', type:'textarea' },
+    { key:'keterangan', label:'Keterangan', type:'text' },
+  ],
+  murid: [
+    { key:'nama', label:'Nama Lengkap Murid', type:'text' },
+    { key:'nisNisn', label:'NIS / NISN', type:'text' },
+    { key:'kelas', label:'Kelas', type:'text' },
+    { key:'tahunMasuk', label:'Tahun Masuk', type:'text' },
+  ],
+};
+
+const PROFIL_SCHEMA = [
+  { key:'alamat', label:'Alamat', type:'textarea' },
+  { key:'noTelepon', label:'No. Telepon (Murid / Orang Tua)', type:'text' },
+  { key:'namaOrtu', label:'Nama Orang Tua / Wali', type:'text' },
+  { key:'pekerjaanOrtu', label:'Pekerjaan Orang Tua / Wali', type:'text' },
+  { key:'rataRataNilai', label:'Rata-rata Nilai Rapor Sebelumnya', type:'text' },
+  { key:'mapelDisukai', label:'Mata Pelajaran yang Paling Disukai', type:'text' },
+  { key:'mapelSulit', label:'Mata Pelajaran yang Dianggap Sulit', type:'text' },
+  { key:'hobi', label:'Hobi / Minat', type:'text' },
+  { key:'ekskul', label:'Ekstrakurikuler yang Diikuti', type:'text' },
+  { key:'prestasi', label:'Prestasi yang Pernah Diraih', type:'textarea' },
+  { key:'targetTahunIni', label:'Target Tahun Ini (Akademik / Non-akademik)', type:'textarea' },
+  { key:'dukunganDiharapkan', label:'Dukungan yang Diharapkan dari Guru Wali', type:'textarea' },
+  { key:'catatanAwal', label:'Catatan Awal Guru Wali', type:'textarea' },
+];
+
+const JURNAL_SCHEMA = [
+  { key:'tanggal', label:'Tanggal Pertemuan', type:'date' },
+  { key:'jenisPertemuan', label:'Jenis Pertemuan', type:'radio', options:['Individu','Kelompok Kecil','Insidental'] },
+  { key:'topikAgenda', label:'Topik/Agenda Utama Pembahasan', type:'checkbox', options:['Akademik','Kompetensi / Bakat','Keterampilan','Karakter / Masalah Pribadi'], allowOther:true },
+  { key:'ringkasan', label:'Ringkasan Isi Pembahasan', type:'textarea', hint:'Uraikan poin-poin penting yang didiskusikan' },
+  { key:'tindakLanjutMurid', label:'Rencana Tindak Lanjut (Untuk Murid)', type:'textarea', hint:'Tuliskan langkah konkret yang akan dilakukan murid' },
+  { key:'tindakLanjutGuru', label:'Rencana Tindak Lanjut (Untuk Guru Wali)', type:'textarea', hint:'Misal: Koordinasi dengan guru mapel X, menghubungi orang tua, dll.' },
+  { key:'catatanKhusus', label:'Catatan Khusus / Observasi', type:'textarea' },
+];
+
+const PROFIL_SECTIONS = [
+  { title:'A. Data Diri & Keluarga', fields:['alamat','noTelepon','namaOrtu','pekerjaanOrtu'] },
+  { title:'B. Riwayat Akademik', fields:['rataRataNilai','mapelDisukai','mapelSulit'] },
+  { title:'C. Minat, Bakat, & Prestasi Non-Akademik', fields:['hobi','ekskul','prestasi'] },
+  { title:'D. Target & Harapan Awal', fields:['targetTahunIni','dukunganDiharapkan','catatanAwal'] },
+];
+
+const LAPORAN_SCHEMA = [
+  { key:'periode', label:'Periode Laporan', type:'text' },
+  { key:'tahunAjaran', label:'Tahun Ajaran', type:'text' },
+  { key:'rangkumanAkademik', label:'Rangkuman Pencapaian Akademik', type:'textarea' },
+  { key:'kendalaAkademik', label:'Kendala yang Dihadapi', type:'textarea' },
+  { key:'perkembanganBakat', label:'Perkembangan Bakat / Minat', type:'textarea' },
+  { key:'keterampilanBerkembang', label:'Keterampilan yang Berkembang', type:'textarea' },
+  { key:'observasiPerilaku', label:'Observasi Perilaku & Sikap Positif', type:'textarea' },
+  { key:'poinDitingkatkan', label:'Poin yang Perlu Ditingkatkan', type:'textarea' },
+  { key:'kesimpulanUmum', label:'Kesimpulan Umum', type:'textarea' },
+  { key:'rekomendasiMurid', label:'Rekomendasi untuk Murid', type:'textarea' },
+  { key:'rekomendasiOrtu', label:'Rekomendasi untuk Orang Tua / Guru Lain', type:'textarea' },
+];
+
+const RENCANA_SCHEMA = [
+  { key:'periode', label:'Periode Rencana', type:'text' },
+  { key:'tahunAjaran', label:'Tahun Ajaran', type:'text' },
+  { key:'targetAkademik', label:'Target Bidang Akademik', type:'textarea' },
+  { key:'targetKompetensi', label:'Target Bidang Kompetensi & Bakat', type:'textarea' },
+  { key:'targetKeterampilan', label:'Target Bidang Keterampilan', type:'textarea' },
+  { key:'targetKarakter', label:'Target Bidang Karakter', type:'textarea' },
+];
+
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwIRySyD3KVcfaqJDQ-pZh7AB3Cf34w0j6EFc2Z7wpOBjOoRxPNPi9DvR9EHYU_dFoy/exec';
+
+let state = {
+  activeMenu: 'identitas',
+  apiUrl: localStorage.getItem('guruWaliApiUrl') || DEFAULT_API_URL,
+  muridList: [],
+  identitas: null,
+};
+
+/* ============================================================
+   API helpers — komunikasi ke Google Apps Script Web App
+============================================================ */
+async function apiList(sheet){
+  const url = `${state.apiUrl}?action=list&sheet=${encodeURIComponent(sheet)}`;
+  const res = await fetch(url);
+  const json = await res.json();
+  if(json.error) throw new Error(json.error);
+  return json.data;
+}
+async function apiPost(payload){
+  const res = await fetch(state.apiUrl, {
+    method:'POST',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const json = await res.json();
+  if(json.error) throw new Error(json.error);
+  return json.data;
+}
+const apiAppend = (sheet,data) => apiPost({action:'append', sheet, data});
+const apiUpdate = (sheet,row,data) => apiPost({action:'update', sheet, row, data});
+const apiDelete = (sheet,row) => apiPost({action:'delete', sheet, row});
+const apiUpsert = (sheet,keyField,keyValue,data) => apiPost({action:'upsert', sheet, keyField, keyValue, data});
+
+function showStamp(text, isError){
+  const el = document.getElementById('stamp');
+  el.textContent = text;
+  el.classList.toggle('error', !!isError);
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=> el.classList.remove('show'), 1800);
+}
+
+function requireApi(){
+  if(!state.apiUrl){
+    showStamp('Atur URL Apps Script dulu', true);
+    setActiveMenu('pengaturan');
+    return false;
+  }
+  return true;
+}
+
+/* ============================================================
+   Navigasi
+============================================================ */
+function buildNav(){
+  const nav = document.getElementById('nav');
+  nav.innerHTML = MENUS.map((m)=>`
+    <div class="nav-item ${state.activeMenu===m.key?'active':''}" data-menu="${m.key}">
+      ${m.label}
+    </div>`).join('');
+}
+function setActiveMenu(key){
+  state.activeMenu = key;
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active', el.dataset.menu===key);
+  });
+  render();
+}
+document.addEventListener('click', (e)=>{
+  const item = e.target.closest('.nav-item');
+  if(item) setActiveMenu(item.dataset.menu);
+});
+
+/* ============================================================
+   Render router
+============================================================ */
+async function render(){
+  const main = document.getElementById('main');
+  const menu = MENUS.find(m=>m.key===state.activeMenu);
+
+  if(state.activeMenu==='pengaturan') return renderPengaturan();
+  if(!state.apiUrl){
+    main.innerHTML = pageHead(menu ? menu.label : '', 'Belum tersambung ke Google Sheet.') +
+      `<div class="card empty-state">Silakan atur URL Apps Script terlebih dahulu di menu <strong>Pengaturan</strong> agar data bisa tersimpan ke Google Sheet Anda.</div>`;
+    return;
+  }
+
+  try{
+    if(state.activeMenu==='identitas') return renderIdentitas();
+    if(state.activeMenu==='program') return renderTabelSheet('program', menu.sheet, 'Empat pilar tugas pokok Guru Wali — dapat diedit sesuai kebutuhan.');
+    if(state.activeMenu==='jadwal') return renderTabelSheet('jadwal', menu.sheet, 'Jadwal kegiatan pendampingan sepanjang tahun ajaran — dapat diedit sesuai kalender sekolah.');
+    if(state.activeMenu==='murid') return renderTabelSheet('murid', menu.sheet, 'Daftar murid dampingan. Data ini menjadi sumber dropdown "Pilih Murid" di menu lain.');
+    if(state.activeMenu==='profil') return renderMuridSingle('profil', menu.sheet, PROFIL_SCHEMA, 'Profil Murid Dampingan');
+    if(state.activeMenu==='jurnal') return renderMuridMulti('jurnal', menu.sheet, JURNAL_SCHEMA, 'Jurnal Pertemuan', e=>e.tanggal?formatTanggalTampil(e.tanggal):'(tanggal belum diisi)', e=>e.ringkasan||e.tindakLanjutMurid||e.tindakLanjutGuru||e.catatanKhusus||'', e=>e.topikAgenda);
+    if(state.activeMenu==='laporan') return renderMuridMulti('laporan', menu.sheet, LAPORAN_SCHEMA, 'Laporan Perkembangan Periodik', e=>e.periode||'(periode belum diisi)', e=>e.kesimpulanUmum||e.rangkumanAkademik||'');
+    if(state.activeMenu==='rencana') return renderMuridMulti('rencana', menu.sheet, RENCANA_SCHEMA, 'Rencana Pengembangan Diri Murid', e=>e.periode||'(periode belum diisi)', e=>e.targetAkademik||'');
+  }catch(err){
+    main.innerHTML = pageHead(menu.label,'') + `<div class="card empty-state">Gagal memuat data: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function pageHead(title, desc){
+  return `<div class="page-head">
+    <h2>${title}</h2>
+    ${desc ? `<p>${desc}</p>` : ''}
+  </div>`;
+}
+
+function escapeHtml(str){
+  return String(str==null?'':str).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+/* Google Sheets mengirim tanggal sebagai ISO datetime UTC (mis. 2026-07-27T17:00:00.000Z)
+   yang jika ditampilkan mentah akan terlihat aneh dan bisa mundur satu hari
+   dibanding tanggal aslinya di zona waktu WIB. Dua fungsi berikut menormalkan
+   nilai tersebut kembali menjadi tanggal kalender yang benar (Asia/Jakarta). */
+function normalizeTanggal(value){
+  if(!value) return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const d = new Date(value);
+  if(isNaN(d)) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Jakarta', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(d);
+  const map = {};
+  parts.forEach(p=> map[p.type]=p.value);
+  return `${map.year}-${map.month}-${map.day}`;
+}
+function formatTanggalTampil(value){
+  const norm = normalizeTanggal(value);
+  if(!norm) return '';
+  const [y,m,day] = norm.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m-1, day));
+  return d.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric', timeZone:'UTC' });
+}
+
+/* ============================================================
+   1. Identitas — form tunggal
+============================================================ */
+async function renderIdentitas(){
+  const main = document.getElementById('main');
+  main.innerHTML = pageHead('Identitas Guru Wali','Isi dan lihat identitas guru wali. Data ini tersimpan pada tab "Identitas" di Google Sheet Anda.') +
+    `<div class="card"><div id="identitas-form"></div></div>`;
+  const rows = await apiList('Identitas');
+  const data = rows[0] || {};
+  state.identitas = data;
+  const holder = document.getElementById('identitas-form');
+  holder.innerHTML = `
+    <div class="field-grid">
+      <div class="field"><label>Nama Lengkap</label><input type="text" id="f-namaLengkap" value="${escapeHtml(data.namaLengkap)}"></div>
+      <div class="field"><label>NIP</label><input type="text" class="mono" id="f-nip" value="${escapeHtml(data.nip)}"></div>
+      <div class="field"><label>Wali Kelas</label><input type="text" id="f-waliKelas" value="${escapeHtml(data.waliKelas)}"></div>
+      <div class="field"><label>Alamat / Kota (untuk tanggal tanda tangan)</label><input type="text" id="f-alamatSurat" placeholder="Contoh: Majenang" value="${escapeHtml(data.alamatSurat)}"></div>
+    </div>
+    <div class="btn-row"><button class="btn btn-gold" id="save-identitas">Simpan Identitas</button></div>`;
+  document.getElementById('save-identitas').onclick = async ()=>{
+    const payload = {
+      namaLengkap: document.getElementById('f-namaLengkap').value,
+      nip: document.getElementById('f-nip').value,
+      waliKelas: document.getElementById('f-waliKelas').value,
+      alamatSurat: document.getElementById('f-alamatSurat').value,
+    };
+    try{
+      if(data._row) await apiUpdate('Identitas', data._row, payload);
+      else await apiAppend('Identitas', payload);
+      showStamp('Tersimpan');
+      renderIdentitas();
+    }catch(err){ showStamp('Gagal menyimpan', true); }
+  };
+}
+
+/* ============================================================
+   2. Tabel sheets — Program Kerja / Jadwal / Data Murid
+============================================================ */
+async function renderTabelSheet(key, sheetName, desc){
+  const main = document.getElementById('main');
+  const menuLabel = MENUS.find(m=>m.key===key).label;
+  main.innerHTML = pageHead(menuLabel, desc) + `<div class="card"><div id="tabel-wrap">Memuat…</div></div>`;
+  const rows = await apiList(sheetName);
+  if(key==='murid') state.muridList = rows;
+  drawTabel(key, sheetName, rows);
+}
+
+function drawTabel(key, sheetName, rows){
+  const schema = TABLE_SCHEMAS[key];
+  const wrap = document.getElementById('tabel-wrap');
+  wrap.innerHTML = `
+    <table>
+      <thead><tr>${schema.map(c=>`<th>${c.label}</th>`).join('')}<th></th></tr></thead>
+      <tbody id="tabel-body"></tbody>
+    </table>
+    <div class="btn-row"><button class="btn btn-ghost" id="add-row">+ Tambah Baris</button></div>`;
+
+  const body = document.getElementById('tabel-body');
+  body.innerHTML = '';
+  rows.forEach(row => body.appendChild(buildTabelRow(key, sheetName, schema, row)));
+  body.querySelectorAll('textarea').forEach(autoGrow);
+
+  document.getElementById('add-row').onclick = ()=>{
+    const tr = buildTabelRow(key, sheetName, schema, {});
+    body.appendChild(tr);
+    tr.querySelectorAll('textarea').forEach(autoGrow);
+  };
+}
+
+function autoGrow(el){
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+document.addEventListener('input', (e)=>{
+  if(e.target.tagName === 'TEXTAREA') autoGrow(e.target);
+});
+
+function bulletizeText(text){
+  if(!text) return '';
+  return text.split('\n').map(line=>{
+    const trimmed = line.trim();
+    if(!trimmed) return line;
+    if(/^([•\-*]|\d+[.)])\s/.test(trimmed)) return line;
+    return '• ' + line;
+  }).join('\n');
+}
+
+function attachBulletBehavior(el){
+  el.addEventListener('keydown', (e)=>{
+    if(e.key !== 'Enter') return;
+    e.preventDefault();
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const value = el.value;
+    const insert = '\n• ';
+    el.value = value.slice(0, start) + insert + value.slice(end);
+    const pos = start + insert.length;
+    el.selectionStart = el.selectionEnd = pos;
+    autoGrow(el);
+  });
+}
+
+function buildTabelRow(key, sheetName, schema, row){
+  const tr = document.createElement('tr');
+  tr.innerHTML = schema.map(c=>{
+    const raw = row[c.key] || '';
+    const val = escapeHtml(c.type==='textarea' ? bulletizeText(raw) : raw);
+    return `<td><textarea data-k="${c.key}" data-multiline="${c.type==='textarea'}" rows="${c.type==='textarea'?3:1}">${val}</textarea></td>`;
+  }).join('') + `<td style="white-space:nowrap;">
+      <div class="icon-actions">
+        <button class="icon-btn save" data-act="save" title="Simpan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+        </button>
+        <button class="icon-btn delete" data-act="del" title="Hapus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+        </button>
+      </div>
+    </td>`;
+
+  tr.querySelectorAll('textarea[data-multiline="true"]').forEach(attachBulletBehavior);
+
+  tr.querySelector('[data-act="save"]').onclick = async ()=>{
+    const data = {};
+    schema.forEach(c=> data[c.key] = tr.querySelector(`[data-k="${c.key}"]`).value);
+    try{
+      if(row._row){ await apiUpdate(sheetName, row._row, data); }
+      else{ const res = await apiAppend(sheetName, data); row._row = res._row; }
+      showStamp('Tersimpan');
+      if(key==='murid') state.muridList = await apiList('DataMurid');
+    }catch(err){ showStamp('Gagal menyimpan', true); }
+  };
+  tr.querySelector('[data-act="del"]').onclick = async ()=>{
+    if(!row._row){ tr.remove(); return; }
+    if(!confirm('Hapus baris ini?')) return;
+    try{
+      await apiDelete(sheetName, row._row);
+      tr.remove();
+      showStamp('Dihapus');
+      if(key==='murid') state.muridList = await apiList('DataMurid');
+    }catch(err){ showStamp('Gagal menghapus', true); }
+  };
+  return tr;
+}
+
+/* ============================================================
+   Dropdown murid (dipakai profil / jurnal / laporan / rencana)
+============================================================ */
+async function ensureMuridList(){
+  if(!state.muridList.length){
+    state.muridList = await apiList('DataMurid');
+  }
+}
+function muridSelectHtml(id, selected){
+  const opts = state.muridList.map(m=>`<option value="${escapeHtml(m.nama)}" ${m.nama===selected?'selected':''}>${escapeHtml(m.nama)}</option>`).join('');
+  return `<select id="${id}"><option value="">Pilih Murid...</option>${opts}</select>`;
+}
+
+/* ============================================================
+   3. Profil Murid — satu entri per murid (upsert by nama)
+============================================================ */
+async function renderMuridSingle(key, sheetName, schema, title){
+  await ensureMuridList();
+  const main = document.getElementById('main');
+  main.innerHTML = pageHead(title, 'Ini adalah halaman untuk mengisi dan melihat profil murid dampingan.') + `
+    <div class="card">
+      <div class="field" style="max-width:360px;margin-bottom:6px;">
+        <label>Nama Lengkap Murid</label>
+        ${muridSelectHtml('sel-murid','')}
+      </div>
+    </div>
+    <div class="card" id="profil-form-card" style="display:none;"></div>`;
+
+  document.getElementById('sel-murid').onchange = async (e)=>{
+    const nama = e.target.value;
+    const card = document.getElementById('profil-form-card');
+    if(!nama){ card.style.display='none'; return; }
+    card.style.display='block';
+    card.innerHTML = 'Memuat…';
+
+    const [rows, identitasRows] = await Promise.all([apiList(sheetName), apiList('Identitas')]);
+    const existing = rows.find(r=>r.nama===nama) || {};
+    const muridInfo = state.muridList.find(m=>m.nama===nama) || {};
+    const guruWali = (identitasRows[0] || {}).namaLengkap || '';
+
+    const infoRow = (label, value) => `
+      <div class="profile-row">
+        <label>${label}</label>
+        <input type="text" value="${escapeHtml(value || '-')}" disabled>
+      </div>`;
+
+    const sectionsHtml = PROFIL_SECTIONS.map(sec => `
+      <h3 class="section-title">${sec.title}</h3>
+      <hr class="section-divider">
+      ${sec.fields.map(key=>{
+        const f = schema.find(s=>s.key===key);
+        return `<div class="profile-row">
+          <label>${f.label}</label>
+          ${f.type==='textarea'
+            ? `<textarea data-k="${f.key}">${escapeHtml(existing[f.key])}</textarea>`
+            : `<input type="text" data-k="${f.key}" value="${escapeHtml(existing[f.key])}">`}
+        </div>`;
+      }).join('')}
+    `).join('');
+
+    card.innerHTML = `
+      ${infoRow('NIS / NISN', muridInfo.nisNisn)}
+      ${infoRow('Kelas', muridInfo.kelas)}
+      ${infoRow('Nama Guru Wali', guruWali)}
+      ${infoRow('Tahun Masuk', muridInfo.tahunMasuk)}
+      ${sectionsHtml}
+      <div class="btn-row"><button class="btn btn-gold" id="save-profil">Simpan Profil</button></div>`;
+    card.querySelectorAll('textarea').forEach(autoGrow);
+    document.getElementById('save-profil').onclick = async ()=>{
+      const data = { nama };
+      schema.forEach(f=> data[f.key] = card.querySelector(`[data-k="${f.key}"]`).value);
+      try{
+        await apiUpsert(sheetName, 'nama', nama, data);
+        showStamp('Tersimpan');
+      }catch(err){ showStamp('Gagal menyimpan', true); }
+    };
+  };
+}
+
+/* ============================================================
+   4. Jurnal / Laporan / Rencana — banyak entri per murid
+============================================================ */
+async function renderMuridMulti(key, sheetName, schema, title, titleFn, previewFn, tagFn){
+  await ensureMuridList();
+  const main = document.getElementById('main');
+  main.innerHTML = pageHead(title, 'Pilih murid untuk melihat riwayat entri, atau buat entri baru.') + `
+    <div class="card">
+      <div class="field" style="max-width:360px;margin-bottom:6px;">
+        <label>Nama Murid Dampingan</label>
+        ${muridSelectHtml('sel-murid','')}
+      </div>
+    </div>
+    <div id="multi-area"></div>`;
+
+  document.getElementById('sel-murid').onchange = async (e)=>{
+    const nama = e.target.value;
+    const area = document.getElementById('multi-area');
+    if(!nama){ area.innerHTML=''; return; }
+    area.innerHTML = '<div class="card empty-state">Memuat…</div>';
+    const rows = (await apiList(sheetName)).filter(r=>r.nama===nama);
+    drawMultiList(nama, sheetName, schema, title, titleFn, previewFn, rows, tagFn);
+  };
+}
+
+function drawMultiList(nama, sheetName, schema, title, titleFn, previewFn, rows, tagFn){
+  const area = document.getElementById('multi-area');
+  const cards = rows.length
+    ? rows.map((r,idx)=>{
+        const tagVal = tagFn ? String(tagFn(r) || '').trim() : '';
+        const previewVal = String(previewFn(r) || '').trim();
+        return `
+        <div class="entry-card" data-idx="${idx}">
+          <div class="entry-title">${escapeHtml(titleFn(r))}</div>
+          <div class="entry-meta">${escapeHtml(nama)}${tagVal ? ' • ' + escapeHtml(tagVal) : ''}</div>
+          ${previewVal ? `<div class="entry-preview">${escapeHtml(previewVal.slice(0,140))}</div>` : ''}
+        </div>`;
+      }).join('')
+    : `<div class="card empty-state">Belum ada entri untuk murid ini.</div>`;
+
+  area.innerHTML = `<div class="card"><div class="btn-row" style="margin-top:0;margin-bottom:16px;">
+      <button class="btn btn-ghost" id="new-entry">+ Entri Baru</button>
+    </div>${cards}</div>`;
+
+  area.querySelectorAll('.entry-card').forEach(el=>{
+    el.onclick = ()=> openEntryForm(nama, sheetName, schema, title, rows[Number(el.dataset.idx)], ()=>refreshMulti(nama, sheetName, schema, title, titleFn, previewFn, tagFn));
+  });
+  document.getElementById('new-entry').onclick = ()=>{
+    openEntryForm(nama, sheetName, schema, title, {}, ()=>refreshMulti(nama, sheetName, schema, title, titleFn, previewFn, tagFn));
+  };
+}
+
+async function refreshMulti(nama, sheetName, schema, title, titleFn, previewFn, tagFn){
+  const rows = (await apiList(sheetName)).filter(r=>r.nama===nama);
+  drawMultiList(nama, sheetName, schema, title, titleFn, previewFn, rows, tagFn);
+}
+
+function renderFieldHtml(f, value){
+  const hint = f.hint ? `<span class="hint"> — ${escapeHtml(f.hint)}</span>` : '';
+  if(f.type === 'radio'){
+    const opts = f.options.map(opt=>`
+      <label class="choice"><input type="radio" name="${f.key}" value="${escapeHtml(opt)}" ${value===opt?'checked':''}> ${escapeHtml(opt)}</label>`).join('');
+    return `<div class="field"><label>${f.label}${hint}</label><div class="choice-row">${opts}</div></div>`;
+  }
+  if(f.type === 'checkbox'){
+    const selected = (value||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const otherVal = selected.find(s=> !f.options.includes(s)) || '';
+    const opts = f.options.map(opt=>`
+      <label class="choice"><input type="checkbox" data-group="${f.key}" value="${escapeHtml(opt)}" ${selected.includes(opt)?'checked':''}> ${escapeHtml(opt)}</label>`).join('');
+    const otherRow = f.allowOther ? `
+      <label class="choice">
+        <input type="checkbox" data-group="${f.key}" data-other="true" ${otherVal?'checked':''}> Lainnya:
+        <input type="text" class="inline-other" data-other-text="${f.key}" value="${escapeHtml(otherVal)}">
+      </label>` : '';
+    return `<div class="field"><label>${f.label}${hint}</label><div class="choice-col">${opts}${otherRow}</div></div>`;
+  }
+  if(f.type === 'textarea'){
+    return `<div class="field"><label>${f.label}${hint}</label><textarea data-k="${f.key}">${escapeHtml(value)}</textarea></div>`;
+  }
+  const inputVal = f.type==='date' ? normalizeTanggal(value) : value;
+  return `<div class="field"><label>${f.label}${hint}</label><input type="${f.type==='date'?'date':'text'}" data-k="${f.key}" value="${escapeHtml(inputVal)}"></div>`;
+}
+
+function collectFieldValues(schema, container){
+  const data = {};
+  schema.forEach(f=>{
+    if(f.type === 'radio'){
+      const checked = container.querySelector(`input[name="${f.key}"]:checked`);
+      data[f.key] = checked ? checked.value : '';
+    } else if(f.type === 'checkbox'){
+      const vals = [];
+      container.querySelectorAll(`input[data-group="${f.key}"]:checked`).forEach(b=>{
+        if(b.dataset.other){
+          const txt = container.querySelector(`[data-other-text="${f.key}"]`).value.trim();
+          if(txt) vals.push(txt);
+        } else vals.push(b.value);
+      });
+      data[f.key] = vals.join(', ');
+    } else {
+      data[f.key] = container.querySelector(`[data-k="${f.key}"]`).value;
+    }
+  });
+  return data;
+}
+
+function openEntryForm(nama, sheetName, schema, title, existing, onDone){
+  const area = document.getElementById('multi-area');
+  area.innerHTML = `<div class="card">
+    <div class="btn-row" style="margin-top:0;margin-bottom:18px;justify-content:flex-end;">
+      <button class="icon-btn save" id="save-entry" title="Simpan Entri">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+      </button>
+      ${existing._row ? `<button class="icon-btn delete" id="del-entry" title="Hapus Entri">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+      </button>` : ''}
+      <button class="btn-ghost" id="cancel-entry">Batal</button>
+    </div>
+    <div class="field-grid single">
+      ${schema.map(f=> renderFieldHtml(f, existing[f.key])).join('')}
+    </div>
+  </div>`;
+
+  area.querySelectorAll('textarea').forEach(autoGrow);
+
+  document.getElementById('save-entry').onclick = async ()=>{
+    const data = { nama, ...collectFieldValues(schema, area) };
+    try{
+      if(existing._row) await apiUpdate(sheetName, existing._row, data);
+      else await apiAppend(sheetName, data);
+      showStamp('Tersimpan');
+      onDone();
+    }catch(err){ showStamp('Gagal menyimpan', true); }
+  };
+  document.getElementById('cancel-entry').onclick = onDone;
+  const delBtn = document.getElementById('del-entry');
+  if(delBtn) delBtn.onclick = async ()=>{
+    if(!confirm('Hapus entri ini?')) return;
+    try{ await apiDelete(sheetName, existing._row); showStamp('Dihapus'); onDone(); }
+    catch(err){ showStamp('Gagal menghapus', true); }
+  };
+}
+
+/* ============================================================
+   Pengaturan — konfigurasi URL Apps Script
+============================================================ */
+function renderPengaturan(){
+  const main = document.getElementById('main');
+  main.innerHTML = pageHead('Pengaturan','Sambungkan aplikasi ini ke Google Sheet Anda melalui Google Apps Script Web App.') + `
+    <div class="card settings-box">
+      <div class="field">
+        <label>URL Web App Google Apps Script</label>
+        <input type="text" id="api-url" class="mono" placeholder="https://script.google.com/macros/s/…/exec" value="${escapeHtml(state.apiUrl)}">
+        <p class="helper-text">Dapatkan URL ini setelah men-deploy Code.gs sebagai Web App di Google Sheet Anda (lihat panduan setup yang menyertai file ini).</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="save-url">Simpan & Uji Koneksi</button>
+      </div>
+      <div id="conn-status" style="margin-top:14px;font-size:13.5px;"></div>
+    </div>`;
+
+  document.getElementById('save-url').onclick = async ()=>{
+    const url = document.getElementById('api-url').value.trim();
+    const statusEl = document.getElementById('conn-status');
+    statusEl.textContent = 'Menguji koneksi…';
+    try{
+      const res = await fetch(`${url}?action=list&sheet=Identitas`);
+      const json = await res.json();
+      if(json.error) throw new Error(json.error);
+      state.apiUrl = url;
+      localStorage.setItem('guruWaliApiUrl', url);
+      statusEl.innerHTML = `<span class="status-dot ok"></span>Terhubung ke Google Sheet.`;
+      showStamp('Tersambung');
+    }catch(err){
+      statusEl.innerHTML = `<span class="status-dot bad"></span>Gagal terhubung: ${escapeHtml(err.message)}. Pastikan URL benar dan sheet "Identitas" sudah dibuat (jalankan setupSheets di Apps Script).`;
+    }
+  };
+}
+
+/* ============================================================
+   Tombol aksi mengambang — Simpan / Unduh / Cetak
+============================================================ */
+function handleSimpan(){
+  const btn = document.querySelector('#save-identitas, #save-profil, #save-entry');
+  if(btn){ btn.click(); return; }
+  if(document.querySelector('[data-act="save"]')){
+    showStamp('Gunakan tombol Simpan di tiap baris tabel', true);
+    return;
+  }
+  showStamp('Tidak ada formulir untuk disimpan di sini', true);
+}
+
+function handleUnduh(){
+  const main = document.getElementById('main');
+  const title = main.querySelector('.page-head h2')?.textContent?.trim() || 'Administrasi Guru Wali';
+  const lines = [title, '='.repeat(title.length), ''];
+
+  main.querySelectorAll('.field').forEach(f=>{
+    const label = f.querySelector('label')?.textContent?.trim();
+    const input = f.querySelector('input,textarea,select');
+    if(label && input) lines.push(`${label}: ${input.value || '-'}`);
+  });
+  main.querySelectorAll('table tbody tr').forEach((tr,i)=>{
+    const vals = Array.from(tr.querySelectorAll('input,textarea')).map(el=>el.value);
+    if(vals.some(v=>v)) lines.push(`Baris ${i+1}: ${vals.join(' | ')}`);
+  });
+  main.querySelectorAll('.entry-card').forEach(card=>{
+    lines.push(`- ${card.querySelector('.entry-title')?.textContent||''} : ${card.querySelector('.entry-preview')?.textContent||''}`);
+  });
+
+  if(lines.length <= 3){ showStamp('Tidak ada data untuk diunduh', true); return; }
+
+  const blob = new Blob([lines.join('\n')], { type:'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${title.replace(/\s+/g,'_')}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showStamp('Diunduh');
+}
+
+async function ensureIdentitasLoaded(){
+  if(state.identitas) return state.identitas;
+  try{
+    const rows = await apiList('Identitas');
+    state.identitas = rows[0] || {};
+  }catch(err){
+    state.identitas = state.identitas || {};
+  }
+  return state.identitas;
+}
+
+function populatePrintSignature(){
+  const el = document.getElementById('print-signature');
+  const nama = (state.identitas && state.identitas.namaLengkap) ? state.identitas.namaLengkap : '';
+  const nip = (state.identitas && state.identitas.nip) ? state.identitas.nip : '';
+  const alamat = (state.identitas && state.identitas.alamatSurat) ? state.identitas.alamatSurat : '';
+  const tanggal = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+  const baris = alamat ? `${alamat}, ${tanggal}` : tanggal;
+  el.innerHTML = `
+    <div class="sig-inner">
+      <div class="sig-date">${escapeHtml(baris)}</div>
+      <div class="sig-label">Guru Wali,</div>
+      <div class="sig-space"></div>
+      <div class="sig-name">${escapeHtml(nama || '.......................................')}</div>
+      ${nip ? `<div class="sig-nip">NIP. ${escapeHtml(nip)}</div>` : ''}
+    </div>`;
+}
+
+function preparePrintCopies(){
+  document.querySelectorAll('.print-copy').forEach(el=>el.remove());
+  document.querySelectorAll('#main textarea').forEach(ta=>{
+    const div = document.createElement('div');
+    div.className = 'print-copy';
+    div.textContent = ta.value ? ta.value : '-';
+    ta.insertAdjacentElement('afterend', div);
+  });
+}
+
+async function handleCetak(){
+  await ensureIdentitasLoaded();
+  populatePrintSignature();
+  preparePrintCopies();
+  window.print();
+}
+
+/* ============================================================
+   Init
+============================================================ */
+/* ============================================================
+   Toggle sembunyikan/tampilkan menu samping
+============================================================ */
+function setSidebarCollapsed(collapsed){
+  document.getElementById('sidebar').classList.toggle('collapsed', collapsed);
+  document.getElementById('sidebar-toggle').classList.toggle('collapsed', collapsed);
+  localStorage.setItem('guruWaliSidebarCollapsed', collapsed ? '1' : '0');
+}
+document.getElementById('sidebar-toggle').onclick = ()=>{
+  const isCollapsed = document.getElementById('sidebar').classList.contains('collapsed');
+  setSidebarCollapsed(!isCollapsed);
+};
+setSidebarCollapsed(localStorage.getItem('guruWaliSidebarCollapsed') === '1');
+
+window.addEventListener('afterprint', ()=>{
+  document.querySelectorAll('.print-copy').forEach(el=>el.remove());
+});
+
+buildNav();
+render();
+</script>
+</body>
+</html>
